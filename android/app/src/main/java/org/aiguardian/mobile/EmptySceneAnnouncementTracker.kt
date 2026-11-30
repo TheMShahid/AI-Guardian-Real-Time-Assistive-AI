@@ -7,9 +7,9 @@ package org.aiguardian.mobile
  * authorizes wording that says no supported object was detected in the current view.
  */
 internal class EmptySceneAnnouncementTracker(
-    private val requiredEmptyFrames: Int = 4,
-    private val maxObservationGapMs: Long = 1_500L,
-    private val repeatIntervalMs: Long = 15_000L
+    private val requiredEmptyFrames: Int = 6,
+    private val maxObservationGapMs: Long = 2_000L,
+    private val repeatIntervalMs: Long = 30_000L
 ) {
     private var lastFrameId: Long = Long.MIN_VALUE
     private var emptyFrameCount = 0
@@ -45,6 +45,9 @@ internal class EmptySceneAnnouncementTracker(
         emptyFrameCount += 1
         lastObservationAtMs = nowMs
     }
+
+    /** True only after a continuous run of distinct, timely empty observations. */
+    fun hasConfirmedEmptyScene(): Boolean = emptyFrameCount >= requiredEmptyFrames
 
     fun shouldAnnounce(nowMs: Long): Boolean {
         require(nowMs >= 0L)
