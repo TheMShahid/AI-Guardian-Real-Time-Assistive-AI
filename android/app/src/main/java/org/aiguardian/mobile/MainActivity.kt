@@ -919,6 +919,12 @@ LaunchedEffect(
     // not mean the path is clear: the detector may miss small, transparent or
     // otherwise unsupported objects.
     if (detections.isEmpty()) {
+        // A single missed inference must not erase the last known object state.
+        // Wait until the empty-scene tracker confirms a sustained empty view.
+        if (!emptySceneAnnouncementTracker.hasConfirmedEmptyScene()) {
+            return@LaunchedEffect
+        }
+
         obstacleAnnouncementMemory.updateSeen(emptySet(), nowElapsedMs)
         obstacleStabilityTracker.update(
             currentKeys = emptySet(),
