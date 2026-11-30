@@ -7,15 +7,15 @@ class SpeechLocalizerEmptySceneTest {
     @Test
     fun englishEmptyViewMessageDoesNotClaimPathIsSafe() {
         val message = SpeechLocalizer.localizeNoObjectsDetected("English (US)")
-        assertTrue(message.contains("No supported object"))
-        assertTrue(message.contains("does not confirm"))
+        assertTrue(message.contains("can't confidently identify"))
+        assertTrue(message.contains("does not mean the path is clear or safe"))
         assertTrue(message.contains("safe"))
     }
 
     @Test
     fun urduEmptyViewMessageIncludesSafetyLimitation() {
         val message = SpeechLocalizer.localizeNoObjectsDetected("Urdu (Pakistan)")
-        assertTrue(message.contains("کوئی قابلِ شناخت چیز"))
+        assertTrue(message.contains("قابلِ اعتماد شناخت"))
         assertTrue(message.contains("محفوظ ہونے کی تصدیق نہیں"))
     }
 
