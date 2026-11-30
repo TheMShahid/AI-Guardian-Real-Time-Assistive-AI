@@ -7,6 +7,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
+import android.util.Log
 import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
@@ -149,6 +150,7 @@ class YoloDetector(context: Context) : AutoCloseable {
             "Input image is empty"
         }
 
+        val brightness = estimateMeanLuminance(bitmap)
         val prepared = preprocess(bitmap)
 
         OnnxTensor.createTensor(
@@ -173,7 +175,7 @@ class YoloDetector(context: Context) : AutoCloseable {
                     "Unexpected YOLO output dimensions"
                 }
 
-                return decode(
+                val detections = decode(
                     predictions = predictions,
                     originalWidth = bitmap.width,
                     originalHeight = bitmap.height,
@@ -181,8 +183,31 @@ class YoloDetector(context: Context) : AutoCloseable {
                     padLeft = prepared.padLeft,
                     padTop = prepared.padTop
                 )
+                Log.d(
+                    "GuardianYoloDiagnostics",
+                    "frame=${bitmap.width}x${bitmap.height}, meanLuminance=${"%.1f".format(java.util.Locale.US, brightness)}, detections=${detections.size}"
+                )
+                return detections
             }
         }
+    }
+
+    /**
+     * Samples a small grid only. Pixel data is never logged or stored.
+     */
+    private fun estimateMeanLuminance(bitmap: Bitmap): Float {
+        var sum = 0.0
+        var count = 0
+        for (row in 0 until 12) {
+            val y = ((row + 0.5f) * bitmap.height / 12).toInt().coerceIn(0, bitmap.height - 1)
+            for (column in 0 until 12) {
+                val x = ((column + 0.5f) * bitmap.width / 12).toInt().coerceIn(0, bitmap.width - 1)
+                val pixel = bitmap.getPixel(x, y)
+                sum += 0.2126 * Color.red(pixel) + 0.7152 * Color.green(pixel) + 0.0722 * Color.blue(pixel)
+                count++
+            }
+        }
+        return if (count == 0) 0f else (sum / count).toFloat()
     }
 
     private data class PreprocessedImage(
@@ -284,6 +309,11 @@ class YoloDetector(context: Context) : AutoCloseable {
     ): List<Detection> {
 
         val candidates = mutableListOf<Detection>()
+        var maximumClassConfidence = 0f
+        var candidatesAt015 = 0
+        var candidatesAt020 = 0
+        var candidatesAt025 = 0
+        var strongestClass = -1
 
         for (index in 0 until CANDIDATES) {
 
@@ -298,6 +328,14 @@ class YoloDetector(context: Context) : AutoCloseable {
                     bestClass = classId
                 }
             }
+
+            if (bestConfidence > maximumClassConfidence) {
+                maximumClassConfidence = bestConfidence
+                strongestClass = bestClass
+            }
+            if (bestConfidence >= 0.15f) candidatesAt015++
+            if (bestConfidence >= 0.20f) candidatesAt020++
+            if (bestConfidence >= 0.25f) candidatesAt025++
 
             if (bestConfidence < CONFIDENCE_THRESHOLD || bestClass < 0) {
                 continue
@@ -336,6 +374,13 @@ class YoloDetector(context: Context) : AutoCloseable {
             )
         }
 
+        Log.d(
+            "GuardianYoloDiagnostics",
+            "maxClassConfidence=${"%.3f".format(java.util.Locale.US, maximumClassConfidence)}, " +
+                "topClass=${COCO_CLASSES.getOrNull(strongestClass) ?: "none"}, " +
+                "candidates>=0.15=$candidatesAt015, >=0.20=$candidatesAt020, " +
+                ">=0.25=$candidatesAt025, acceptThreshold=$CONFIDENCE_THRESHOLD"
+        )
         return applyNms(candidates)
     }
 
