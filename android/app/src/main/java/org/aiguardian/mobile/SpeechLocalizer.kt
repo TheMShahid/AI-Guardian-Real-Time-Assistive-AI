@@ -177,11 +177,11 @@ object SpeechLocalizer {
     fun localizeNoObjectsDetected(language: String): String {
         return when (language) {
             "Urdu (Pakistan)" ->
-                "اس وقت کیمرے کے سامنے کوئی قابلِ شناخت چیز نظر نہیں آ رہی۔ یہ راستہ محفوظ ہونے کی تصدیق نہیں ہے۔"
+                "کیمرہ اس وقت کسی معاونت یافتہ چیز کی قابلِ اعتماد شناخت نہیں کر پا رہا۔ کیمرہ آہستہ سے مختلف زاویے پر کریں اور اردگرد خود بھی احتیاط سے دیکھیں۔ یہ راستہ محفوظ ہونے کی تصدیق نہیں ہے۔"
             "Pashto (Afghanistan)" ->
-                "دا مهال د کمرې په لید کې د پېژندلو وړ شی نه ښکاري. دا د لارې د خوندي‌والي تصدیق نه دی."
+                "کمره دا مهال د ملاتړ وړ شی په ډاډه توګه نه شي پېژندلی. کمره ورو بلې زاویې ته واړوئ او شاوخوا چاپېریال هم په احتیاط وګورئ. دا د لارې د خوندي‌والي تصدیق نه دی."
             else ->
-                "No supported object is currently detected in the camera view. This does not confirm that the path is clear or safe."
+                "I can't confidently identify a supported object in this view right now. Slowly adjust the camera and check your surroundings. This does not mean the path is clear or safe."
         }
     }
 
