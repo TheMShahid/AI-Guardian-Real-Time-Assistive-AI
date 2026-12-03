@@ -958,13 +958,6 @@ LaunchedEffect(
         return@LaunchedEffect
     }
 
-    val unobservedSectorCandidate = unobservedSectorAnnouncementTracker.observe(
-        candidateSectors = PathAwareObstacleAnalyzer
-            .sectorsWithoutRecognizedObstacles(detections)
-            .toSet(),
-        frameId = detectionFrameSequence,
-        nowMs = nowElapsedMs
-    )
     val prioritizedObstacles = PathAwareObstacleAnalyzer.analyze(detections)
     val currentKeys = prioritizedObstacles.map { obstacle ->
         "${obstacle.detection.label}|${obstacle.direction}"
@@ -1119,22 +1112,9 @@ LaunchedEffect(
     // Silence is intentional when no reliable obstacle/object event is present.
     // An unobserved sector is not evidence that the route is clear or safe.
     if (newItems.isEmpty()) {
-        if (unobservedSectorCandidate != null) {
-            val accepted = voiceAssistant.speak(
-                SpeechLocalizer.localizeUnobservedSector(
-                    unobservedSectorCandidate,
-                    speechLanguage
-                ),
-                flushQueue = false,
-                utteranceId = "guardian-unobserved-sector-status"
-            )
-            if (accepted) {
-                unobservedSectorAnnouncementTracker.markAnnounced(
-                    unobservedSectorCandidate,
-                    nowElapsedMs
-                )
-            }
-        }
+        // A missing obstacle classification in one sector is not useful spoken
+        // feedback when other visible objects may still be present. Stay silent
+        // until there is a new object or obstacle event to report.
         return@LaunchedEffect
     }
 
