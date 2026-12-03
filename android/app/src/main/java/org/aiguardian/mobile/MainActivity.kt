@@ -1108,6 +1108,10 @@ LaunchedEffect(
                     estimate = estimate,
                     nowMs = nowElapsedMs
                 )
+                foregroundObjectRepeatTracker.markAnnounced(
+                    candidate = foregroundCandidate,
+                    nowMs = nowElapsedMs
+                )
                 return@LaunchedEffect
             }
         }
