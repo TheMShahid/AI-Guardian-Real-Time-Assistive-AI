@@ -1123,9 +1123,6 @@ LaunchedEffect(
         ttsReady &&
         foregroundCandidate != null &&
         newItems.isEmpty() &&
-        prioritizedObstacles.none {
-            it.detection.label == foregroundCandidate.label
-        } &&
         !distanceCalibrationCaptureInProgress &&
         !voiceAssistant.isSpeaking() &&
         foregroundObjectRepeatTracker.shouldRepeat(
@@ -1232,6 +1229,16 @@ LaunchedEffect(
             nowMs = nowElapsedMs,
             estimate = obstacleDistanceEstimates[selectedKey]
         )
+        if (
+            foregroundCandidate != null &&
+            foregroundCandidate.label == selectedObstacle.detection.label &&
+            foregroundCandidate.direction == selectedObstacle.direction
+        ) {
+            foregroundObjectRepeatTracker.markAnnounced(
+                candidate = foregroundCandidate,
+                nowMs = nowElapsedMs
+            )
+        }
     } else {
         Log.w(
             "GuardianVoice",
