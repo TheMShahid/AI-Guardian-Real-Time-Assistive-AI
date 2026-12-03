@@ -124,7 +124,7 @@ class YoloImageAnalyzer(
                     MetricDepthObservation(
                         label = target.label,
                         result = result,
-                        capturedAtElapsedMs = SystemClock.elapsedRealtime(),
+                        capturedAtElapsedMs = nowMs,
                         centerXRatio = target.boundingBox.centerX() / target.frameWidth.toFloat(),
                         centerYRatio = target.boundingBox.centerY() / target.frameHeight.toFloat()
                     )
