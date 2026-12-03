@@ -348,6 +348,7 @@ var sceneInferenceStarted by remember {
     mutableStateOf(false)
 }
     var detections by remember { mutableStateOf<List<Detection>>(emptyList()) }
+    var metricDepthObservation by remember { mutableStateOf<MetricDepthObservation?>(null) }
     var detectionFrameSequence by remember { mutableLongStateOf(0L) }
     val obstacleStabilityTracker = remember { ObstacleStabilityTracker() }
     val obstacleApproachTracker = remember { ObstacleApproachTracker() }
@@ -892,11 +893,22 @@ LaunchedEffect(
     ttsReady,
     speechLanguage,
     distanceCalibration,
-    strideLengthMeters
+    strideLengthMeters,
+    metricDepthObservation
 ) {
     if (!cameraRunning) return@LaunchedEffect
 
     val nowElapsedMs = SystemClock.elapsedRealtime()
+    fun metricDistanceText(label: String, fallback: VisualDistanceEstimate): String? {
+        val observation = metricDepthObservation?.takeIf {
+            it.label.equals(label, ignoreCase = true) &&
+                nowElapsedMs >= it.capturedAtElapsedMs &&
+                nowElapsedMs - it.capturedAtElapsedMs <= 6_000L
+        }
+        return observation?.let {
+            MetricDepthSpeechFormatter.format(it.result, strideLengthMeters, speechLanguage)
+        } ?: DistanceSpeechFormatter.format(fallback, speechLanguage)
+    }
 
     // Ignore transient startup detections until the camera has supplied a stable
     // observation window. This prevents immediate, unreliable first-frame speech.
@@ -1041,10 +1053,7 @@ LaunchedEffect(
                 label = foregroundObject.label,
                 direction = foregroundObject.direction,
                 language = speechLanguage,
-                distanceText = DistanceSpeechFormatter.format(
-                    estimate = foregroundEstimate,
-                    language = speechLanguage
-                )
+                distanceText = metricDistanceText(foregroundObject.label, foregroundEstimate)
             ),
             // A newly stable foreground object supersedes stale narration.
             flushQueue = true,
@@ -1098,7 +1107,7 @@ LaunchedEffect(
                     label = foregroundCandidate.label,
                     direction = foregroundCandidate.direction,
                     language = speechLanguage,
-                    distanceText = DistanceSpeechFormatter.format(estimate, speechLanguage)
+                    distanceText = metricDistanceText(foregroundCandidate.label, estimate)
                 ),
                 flushQueue = true,
                 utteranceId = "guardian-object-distance-update"
@@ -1142,10 +1151,7 @@ LaunchedEffect(
                 label = foregroundCandidate.label,
                 direction = foregroundCandidate.direction,
                 language = speechLanguage,
-                distanceText = DistanceSpeechFormatter.format(
-                    estimate = repeatEstimate,
-                    language = speechLanguage
-                )
+                distanceText = metricDistanceText(foregroundCandidate.label, repeatEstimate)
             ),
             flushQueue = true,
             utteranceId = "guardian-object-narration-repeat"
@@ -1199,15 +1205,15 @@ LaunchedEffect(
         apparentProximity = selectedObstacle.apparentProximity,
         language = speechLanguage,
         appearsToApproach = selectedKey in approachingKeys,
-        distanceText = DistanceSpeechFormatter.format(
-            estimate = obstacleDistanceEstimates[selectedKey]
+        distanceText = metricDistanceText(
+            selectedObstacle.detection.label,
+            obstacleDistanceEstimates[selectedKey]
                 ?: VisualDistanceEstimator.estimate(
                     label = selectedObstacle.detection.label,
                     normalizedBoxHeight = selectedObstacle.normalizedHeight,
                     calibration = distanceCalibration,
                     strideLengthMeters = strideLengthMeters
-                ),
-            language = speechLanguage
+                )
         )
     )
 
@@ -1273,6 +1279,7 @@ LaunchedEffect(
                         objectSummary = objectSummary,
                         cameraError = cameraError,
                         onError = { cameraError = it },
+                        onMetricDepth = { observation -> metricDepthObservation = observation },
                         onDetections = { found, duration, _ ->
     detections = found
     detectionFrameSequence++
@@ -2860,6 +2867,7 @@ private fun CameraScreen(
     cameraError: String?,
     onError: (String) -> Unit,
     onDetections: (List<Detection>, Long, OutputTransform) -> Unit,
+    onMetricDepth: (MetricDepthObservation) -> Unit,
     sceneAnalyzing: Boolean,
     sceneDescription: String,
     vlmModelAvailable: Boolean,
@@ -2889,6 +2897,7 @@ private fun CameraScreen(
             detections = detections,
             onError = onError,
             onDetections = onDetections,
+            onMetricDepth = onMetricDepth,
             onPreviewViewChanged = onPreviewViewChanged,
             analysisEnabled = true,
             onYoloAnalyzerReleased = onYoloAnalyzerReleased,
@@ -3258,6 +3267,7 @@ private fun CameraPreview(
     onError: (String) -> Unit,
     modifier: Modifier = Modifier,
     onDetections: (List<Detection>, Long, OutputTransform) -> Unit,
+    onMetricDepth: (MetricDepthObservation) -> Unit,
     onPreviewViewChanged: (PreviewView?) -> Unit,
     analysisEnabled: Boolean,
     onYoloAnalyzerReleased: () -> Unit
@@ -3354,6 +3364,11 @@ if (analysisEnabled) {
         onError = { message ->
             mainExecutor.execute {
                 if (!disposed) onError(message)
+            }
+        },
+        onMetricDepth = { observation ->
+            mainExecutor.execute {
+                if (!disposed) onMetricDepth(observation)
             }
         }
     )
