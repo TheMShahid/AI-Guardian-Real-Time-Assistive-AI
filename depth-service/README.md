@@ -26,6 +26,20 @@ On Windows PowerShell, set the key with `$env:DEPTH_API_KEY = "..."`.
 
 The first request downloads the selected model from Hugging Face. Model weights are cached under `HF_HOME`.
 
+## Configure the Android client
+
+After deploying this service with HTTPS, add these properties to your user-level Gradle properties file (`~/.gradle/gradle.properties` on Linux/macOS or `%USERPROFILE%\\.gradle\\gradle.properties` on Windows):
+
+```properties
+DEPTH_API_URL=https://your-depth-host.example
+DEPTH_API_KEY=your-service-key
+DEPTH_SCENE_TYPE=indoor
+```
+
+The Android build reads these properties into `BuildConfig`. **The API key is compiled into the APK and can be extracted. This is prototype-only authentication, not suitable for a public production release.** Before publishing, replace it with short-lived user/device authorization or an authenticated backend proxy with rate limits and app attestation. Do not commit secrets to the repository.
+
+Set `DEPTH_SCENE_TYPE=outdoor` for outdoor-focused testing. The indoor and outdoor checkpoints are trained on different synthetic domains; the app does not yet auto-classify scene type.
+
 ## Request
 
 Send multipart form data:
