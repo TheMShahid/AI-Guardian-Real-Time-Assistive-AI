@@ -1,14 +1,15 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
-val depthApiUrl = (project.findProperty("DEPTH_API_URL") as? String).orEmpty()
-val depthApiKey = (project.findProperty("DEPTH_API_KEY") as? String).orEmpty()
-val depthSceneType = (project.findProperty("DEPTH_SCENE_TYPE") as? String).orEmpty().ifBlank { "indoor" }
-
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+val depthApiUrl = (project.findProperty("DEPTH_API_URL") as? String).orEmpty()
+val depthApiKey = (project.findProperty("DEPTH_API_KEY") as? String).orEmpty()
+val depthSceneType = (project.findProperty("DEPTH_SCENE_TYPE") as? String).orEmpty().ifBlank { "indoor" }
+
 
 android {
     namespace = "org.aiguardian.mobile"
@@ -20,17 +21,15 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
+
+        buildConfigField("String", "DEPTH_API_URL", "\"${depthApiUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
+        buildConfigField("String", "DEPTH_API_KEY", "\"${depthApiKey.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
+        buildConfigField("String", "DEPTH_SCENE_TYPE", "\"${depthSceneType}\"")
     }
 
     buildFeatures {
         compose = true
         buildConfig = true
-    }
-
-    defaultConfig {
-        buildConfigField("String", "DEPTH_API_URL", "\"${depthApiUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
-        buildConfigField("String", "DEPTH_API_KEY", "\"${depthApiKey.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
-        buildConfigField("String", "DEPTH_SCENE_TYPE", "\"${depthSceneType}\"")
     }
 
     compileOptions {
