@@ -1,13 +1,12 @@
 package org.aiguardian.mobile
 
 /**
- * Holds live narration until the camera has produced enough distinct observations
- * over a minimum warm-up interval. This prevents startup-frame flicker from being
- * spoken as a reliable scene description.
+ * Uses a short startup confirmation window: two distinct frames over 300 ms by
+ * default. This reduces first-announcement latency while filtering single-frame flicker.
  */
 internal class CameraStartupObservationGate(
-    private val requiredFrames: Int = 3,
-    private val minimumWarmupMs: Long = 600L
+    private val requiredFrames: Int = 2,
+    private val minimumWarmupMs: Long = 300L
 ) {
     private var startedAtMs: Long? = null
     private var lastFrameId: Long? = null
