@@ -46,6 +46,17 @@ class ForegroundObjectRepeatTrackerTest {
     }
 
     @Test
+    fun changingDirectionCancelsPreviousRepeatSchedule() {
+        val tracker = ForegroundObjectRepeatTracker(repeatIntervalMs = 4_000L)
+        tracker.markAnnounced(chair, 0L)
+
+        val shifted = chair.copy(direction = "right", centerXRatio = 0.63f)
+        tracker.updateFocus(shifted, 1_000L)
+
+        assertFalse(tracker.shouldRepeat(shifted, 5_000L))
+    }
+
+    @Test
     fun changingVisualPositionCancelsPreviousRepeatSchedule() {
         val tracker = ForegroundObjectRepeatTracker(repeatIntervalMs = 4_000L)
         tracker.markAnnounced(chair, 0L)
