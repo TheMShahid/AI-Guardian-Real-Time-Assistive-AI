@@ -9,6 +9,8 @@ import androidx.camera.view.transform.ImageProxyTransformFactory
 import androidx.camera.view.transform.OutputTransform
 import android.os.SystemClock
 import android.util.Log
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 class YoloImageAnalyzer(
     context: Context,
@@ -17,7 +19,8 @@ class YoloImageAnalyzer(
         Long,
         OutputTransform
     ) -> Unit,
-    private val onError: (String) -> Unit
+    private val onError: (String) -> Unit,
+    private val onMetricDepth: (MetricDepthObservation) -> Unit = {}
 ) : ImageAnalysis.Analyzer, AutoCloseable {
 
     companion object {
@@ -35,6 +38,10 @@ class YoloImageAnalyzer(
         }
 
     private var lastAnalysisTime = 0L
+    private var lastMetricDepthRequestAtMs = 0L
+    private val metricDepthClient = MetricDepthClient()
+    private val metricDepthExecutor = Executors.newSingleThreadExecutor()
+    private val metricDepthRequestInFlight = AtomicBoolean(false)
     private var rgbaRowBuffer = ByteArray(0)
     private var pixelBuffer = IntArray(0)
 
@@ -72,6 +79,7 @@ class YoloImageAnalyzer(
                 )
 
                 onDetections(detections, totalTime, sourceTransform)
+                requestMetricDepthIfDue(detections, bitmap, currentTime)
             } finally {
                 bitmap.recycle()
             }
@@ -79,6 +87,56 @@ class YoloImageAnalyzer(
             onError(exception.message ?: "Unknown camera inference error")
         } finally {
             image.close()
+        }
+    }
+
+    /**
+     * Metric depth runs asynchronously and at a low cadence so it never blocks
+     * the local YOLO obstacle pipeline. Only the highest-confidence box is sent.
+     */
+    private fun requestMetricDepthIfDue(
+        detections: List<Detection>,
+        bitmap: Bitmap,
+        nowMs: Long
+    ) {
+        if (!metricDepthClient.isConfigured || nowMs - lastMetricDepthRequestAtMs < 3_000L) return
+        val target = detections.maxByOrNull { it.confidence } ?: return
+        if (!metricDepthRequestInFlight.compareAndSet(false, true)) return
+
+        lastMetricDepthRequestAtMs = nowMs
+        val jpeg = try {
+            MetricDepthClient.encodeJpeg(bitmap)
+        } catch (error: Exception) {
+            metricDepthRequestInFlight.set(false)
+            Log.w("GuardianMetricDepth", "Could not encode depth frame", error)
+            return
+        }
+
+        metricDepthExecutor.execute {
+            try {
+                val result = metricDepthClient.estimate(
+                    jpegBytes = jpeg,
+                    box = target.boundingBox,
+                    frameWidth = target.frameWidth,
+                    frameHeight = target.frameHeight
+                )
+                onMetricDepth(
+                    MetricDepthObservation(
+                        label = target.label,
+                        result = result,
+                        capturedAtElapsedMs = SystemClock.elapsedRealtime()
+                    )
+                )
+                Log.i(
+                    "GuardianMetricDepth",
+                    "Metric depth response received for ${target.label}: " +
+                        "${result.distanceMeters}m (${result.confidence})"
+                )
+            } catch (error: Exception) {
+                Log.w("GuardianMetricDepth", "Cloud metric depth request failed", error)
+            } finally {
+                metricDepthRequestInFlight.set(false)
+            }
         }
     }
 
@@ -158,6 +216,7 @@ class YoloImageAnalyzer(
             if (detector.isInitialized()) detector.value.close()
             rgbaRowBuffer = ByteArray(0)
             pixelBuffer = IntArray(0)
+            metricDepthExecutor.shutdownNow()
         }
     }
 }
