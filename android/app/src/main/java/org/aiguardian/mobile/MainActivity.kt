@@ -462,6 +462,7 @@ val voiceAssistant = remember(context) {
                     utteranceId.startsWith("guardian-object-distance-update")
                 ) {
                     foregroundObjectTracker.reset()
+                    foregroundObjectRepeatTracker.reset()
                     foregroundDistanceUpdateTracker.reset()
                 }
                 if (utteranceId.startsWith("guardian-empty-scene-status")) {
@@ -911,6 +912,7 @@ LaunchedEffect(
 
     if (!voiceAnnouncements) {
         foregroundObjectTracker.reset()
+        foregroundObjectRepeatTracker.reset()
         foregroundDistanceUpdateTracker.reset()
         emptySceneAnnouncementTracker.reset()
         unobservedSectorAnnouncementTracker.reset()
