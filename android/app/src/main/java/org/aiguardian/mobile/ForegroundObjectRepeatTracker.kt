@@ -3,13 +3,13 @@ package org.aiguardian.mobile
 import kotlin.math.sqrt
 
 /**
- * Schedules a small number of reminders while the same visual focus remains
- * in front of the camera. This is a visual-focus heuristic, not physical
+ * Schedules periodic reminders while the same visual focus remains
+ * in front of the camera. Reminders continue until focus changes or disappears. This is a visual-focus heuristic, not physical
  * object identity tracking.
  */
 internal class ForegroundObjectRepeatTracker(
-    private val repeatIntervalMs: Long = 4_000L,
-    private val maximumAnnouncements: Int = 3,
+    private val repeatIntervalMs: Long = 6_000L,
+    private val maximumAnnouncements: Int = Int.MAX_VALUE,
     private val maxFocusShiftRatio: Float = 0.22f,
     private val maxScaleRatio: Float = 1.8f
 ) {
