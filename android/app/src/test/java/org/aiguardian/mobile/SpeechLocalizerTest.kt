@@ -30,5 +30,6 @@ class SpeechLocalizerTest {
         assertTrue(message.contains("chair"))
         assertTrue(!message.contains("metres"))
         assertTrue(!message.contains("steps"))
+        assertTrue(message.contains("Distance estimate is currently unavailable"))
     }
 }
