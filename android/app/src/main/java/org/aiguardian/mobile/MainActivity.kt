@@ -899,9 +899,17 @@ LaunchedEffect(
     if (!cameraRunning) return@LaunchedEffect
 
     val nowElapsedMs = SystemClock.elapsedRealtime()
-    fun metricDistanceText(label: String, fallback: VisualDistanceEstimate): String? {
+    fun metricDistanceText(
+        label: String,
+        centerXRatio: Float,
+        centerYRatio: Float,
+        fallback: VisualDistanceEstimate
+    ): String? {
         val observation = metricDepthObservation?.takeIf {
+            val dx = it.centerXRatio - centerXRatio
+            val dy = it.centerYRatio - centerYRatio
             it.label.equals(label, ignoreCase = true) &&
+                dx * dx + dy * dy <= 0.18f * 0.18f &&
                 nowElapsedMs >= it.capturedAtElapsedMs &&
                 nowElapsedMs - it.capturedAtElapsedMs <= 6_000L
         }
@@ -1053,7 +1061,7 @@ LaunchedEffect(
                 label = foregroundObject.label,
                 direction = foregroundObject.direction,
                 language = speechLanguage,
-                distanceText = metricDistanceText(foregroundObject.label, foregroundEstimate)
+                distanceText = metricDistanceText(foregroundObject.label, foregroundObject.centerXRatio, foregroundObject.centerYRatio, foregroundEstimate)
             ),
             // A newly stable foreground object supersedes stale narration.
             flushQueue = true,
@@ -1107,7 +1115,7 @@ LaunchedEffect(
                     label = foregroundCandidate.label,
                     direction = foregroundCandidate.direction,
                     language = speechLanguage,
-                    distanceText = metricDistanceText(foregroundCandidate.label, estimate)
+                    distanceText = metricDistanceText(foregroundCandidate.label, foregroundCandidate.centerXRatio, foregroundCandidate.centerYRatio, estimate)
                 ),
                 flushQueue = true,
                 utteranceId = "guardian-object-distance-update"
@@ -1127,8 +1135,8 @@ LaunchedEffect(
         }
     }
 
-    // Repeat a persistent foreground object at a measured interval, but only
-    // three times total. A changed visual focus resets the reminder schedule.
+    // Repeat a persistent foreground object every six seconds while the same
+    // visual focus remains. A changed or disappeared focus resets the schedule.
     if (
         ttsReady &&
         foregroundCandidate != null &&
@@ -1151,7 +1159,7 @@ LaunchedEffect(
                 label = foregroundCandidate.label,
                 direction = foregroundCandidate.direction,
                 language = speechLanguage,
-                distanceText = metricDistanceText(foregroundCandidate.label, repeatEstimate)
+                distanceText = metricDistanceText(foregroundCandidate.label, foregroundCandidate.centerXRatio, foregroundCandidate.centerYRatio, repeatEstimate)
             ),
             flushQueue = true,
             utteranceId = "guardian-object-narration-repeat"
@@ -1207,6 +1215,8 @@ LaunchedEffect(
         appearsToApproach = selectedKey in approachingKeys,
         distanceText = metricDistanceText(
             selectedObstacle.detection.label,
+            selectedObstacle.detection.boundingBox.centerX() / selectedObstacle.detection.frameWidth.toFloat(),
+            selectedObstacle.detection.boundingBox.centerY() / selectedObstacle.detection.frameHeight.toFloat(),
             obstacleDistanceEstimates[selectedKey]
                 ?: VisualDistanceEstimator.estimate(
                     label = selectedObstacle.detection.label,
