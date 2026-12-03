@@ -10,6 +10,7 @@ import torch
 from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import JSONResponse
 from PIL import Image, UnidentifiedImageError
+from starlette.concurrency import run_in_threadpool
 from transformers import AutoImageProcessor, AutoModelForDepthEstimation
 
 app = FastAPI(
@@ -47,6 +48,21 @@ def authorize(authorization: str | None) -> None:
         raise HTTPException(status_code=401, detail="Invalid API key")
 
 
+def predict_depth(source: Image.Image, scene_type: str) -> np.ndarray:
+    processor, model, device = load_model(scene_type)
+    inputs = processor(images=source, return_tensors="pt")
+    inputs = {key: value.to(device) for key, value in inputs.items()}
+    with torch.inference_mode():
+        outputs = model(**inputs)
+        predicted = torch.nn.functional.interpolate(
+            outputs.predicted_depth.unsqueeze(1),
+            size=(source.height, source.width),
+            mode="bicubic",
+            align_corners=False,
+        ).squeeze().float().cpu().numpy()
+    return predicted
+
+
 @app.get("/health")
 def health():
     return {"status": "ok", "service": "ai-guardian-metric-depth"}
@@ -82,6 +98,8 @@ async def estimate_depth(
         raise HTTPException(status_code=400, detail="Image could not be decoded")
 
     original_width, original_height = source.size
+    if original_width * original_height > 20_000_000:
+        raise HTTPException(status_code=413, detail="Image exceeds the 20 megapixel limit")
     scale = min(1.0, MAX_IMAGE_SIDE / max(original_width, original_height))
     if scale < 1.0:
         source = source.resize(
@@ -90,17 +108,7 @@ async def estimate_depth(
         )
 
     try:
-        processor, model, device = load_model(scene_type)
-        inputs = processor(images=source, return_tensors="pt")
-        inputs = {key: value.to(device) for key, value in inputs.items()}
-        with torch.inference_mode():
-            outputs = model(**inputs)
-            predicted = torch.nn.functional.interpolate(
-                outputs.predicted_depth.unsqueeze(1),
-                size=(source.height, source.width),
-                mode="bicubic",
-                align_corners=False,
-            ).squeeze().float().cpu().numpy()
+        predicted = await run_in_threadpool(predict_depth, source, scene_type)
     except Exception as error:
         raise HTTPException(status_code=503, detail=f"Depth inference failed: {type(error).__name__}")
 
