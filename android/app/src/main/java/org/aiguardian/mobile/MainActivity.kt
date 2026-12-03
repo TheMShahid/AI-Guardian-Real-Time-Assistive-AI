@@ -353,6 +353,7 @@ var sceneInferenceStarted by remember {
     val obstacleApproachTracker = remember { ObstacleApproachTracker() }
     val obstacleAnnouncementMemory = remember { ObstacleAnnouncementMemory() }
     val foregroundObjectTracker = remember { ForegroundObjectAnnouncementTracker() }
+    val foregroundObjectRepeatTracker = remember { ForegroundObjectRepeatTracker() }
     val cameraStartupObservationGate = remember { CameraStartupObservationGate() }
     val emptySceneAnnouncementTracker = remember { EmptySceneAnnouncementTracker() }
     val unobservedSectorAnnouncementTracker = remember { UnobservedSectorAnnouncementTracker() }
@@ -525,6 +526,7 @@ val voiceAssistant = remember(context) {
         obstacleStabilityTracker.reset()
         obstacleApproachTracker.reset()
         foregroundObjectTracker.reset()
+        foregroundObjectRepeatTracker.reset()
         foregroundDistanceUpdateTracker.reset()
         emptySceneAnnouncementTracker.reset()
         unobservedSectorAnnouncementTracker.reset()
@@ -590,6 +592,7 @@ val voiceAssistant = remember(context) {
     obstacleStabilityTracker.reset()
     obstacleApproachTracker.reset()
     foregroundObjectTracker.reset()
+    foregroundObjectRepeatTracker.reset()
     foregroundDistanceUpdateTracker.reset()
     emptySceneAnnouncementTracker.reset()
     unobservedSectorAnnouncementTracker.reset()
@@ -937,6 +940,7 @@ LaunchedEffect(
             nowMs = nowElapsedMs
         )
         foregroundObjectTracker.observe(null, nowElapsedMs)
+        foregroundObjectRepeatTracker.reset()
         foregroundDistanceUpdateTracker.reset()
         unobservedSectorAnnouncementTracker.reset()
 
@@ -1010,6 +1014,7 @@ LaunchedEffect(
     }
 
     val foregroundCandidate = ForegroundObjectSelector.select(detections)
+    foregroundObjectRepeatTracker.updateFocus(foregroundCandidate, nowElapsedMs)
     val foregroundObject = foregroundObjectTracker.observe(
         foregroundCandidate,
         nowMs = nowElapsedMs
@@ -1046,6 +1051,10 @@ LaunchedEffect(
         )
         if (accepted) {
             foregroundObjectTracker.markAnnounced(
+                candidate = foregroundObject,
+                nowMs = nowElapsedMs
+            )
+            foregroundObjectRepeatTracker.markAnnounced(
                 candidate = foregroundObject,
                 nowMs = nowElapsedMs
             )
@@ -1101,6 +1110,50 @@ LaunchedEffect(
                 )
                 return@LaunchedEffect
             }
+        }
+    }
+
+    // Repeat a persistent foreground object at a measured interval, but only
+    // three times total. A changed visual focus resets the reminder schedule.
+    if (
+        ttsReady &&
+        foregroundCandidate != null &&
+        newItems.isEmpty() &&
+        prioritizedObstacles.none {
+            it.detection.label == foregroundCandidate.label
+        } &&
+        !distanceCalibrationCaptureInProgress &&
+        !voiceAssistant.isSpeaking() &&
+        foregroundObjectRepeatTracker.shouldRepeat(
+            candidate = foregroundCandidate,
+            nowMs = nowElapsedMs
+        )
+    ) {
+        val repeatEstimate = VisualDistanceEstimator.estimate(
+            label = foregroundCandidate.label,
+            normalizedBoxHeight = foregroundCandidate.normalizedBoxHeight,
+            calibration = distanceCalibration,
+            strideLengthMeters = strideLengthMeters
+        )
+        val accepted = voiceAssistant.speak(
+            SpeechLocalizer.localize(
+                label = foregroundCandidate.label,
+                direction = foregroundCandidate.direction,
+                language = speechLanguage,
+                distanceText = DistanceSpeechFormatter.format(
+                    estimate = repeatEstimate,
+                    language = speechLanguage
+                )
+            ),
+            flushQueue = true,
+            utteranceId = "guardian-object-narration-repeat"
+        )
+        if (accepted) {
+            foregroundObjectRepeatTracker.markAnnounced(
+                candidate = foregroundCandidate,
+                nowMs = nowElapsedMs
+            )
+            return@LaunchedEffect
         }
     }
 
