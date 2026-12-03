@@ -96,7 +96,14 @@ object SpeechLocalizer {
             }
             else -> "There is a $label ${directionPhrase(direction, language)}."
         }
-        if (distanceText.isNullOrBlank()) return base
+        if (distanceText.isNullOrBlank()) {
+            val unavailableSentence = when (language) {
+                "Urdu (Pakistan)" -> " اس چیز کا اندازاً فاصلہ ابھی معلوم نہیں ہو سکا۔"
+                "Pashto (Afghanistan)" -> " د دې شي اټکلی واټن اوس نه دی معلوم."
+                else -> " Distance estimate is currently unavailable."
+            }
+            return base + unavailableSentence
+        }
 
         val distanceSentence = when (language) {
             "Urdu (Pakistan)" -> " اندازاً فاصلہ $distanceText ہے۔"
