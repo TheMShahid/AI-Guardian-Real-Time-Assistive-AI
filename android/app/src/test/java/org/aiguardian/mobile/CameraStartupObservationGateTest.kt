@@ -19,6 +19,16 @@ class CameraStartupObservationGateTest {
     }
 
     @Test
+    fun defaultGateAllowsSpeechAfterThreeFramesAndShortWarmup() {
+        val gate = CameraStartupObservationGate()
+        gate.reset(0L)
+
+        assertFalse(gate.observe(frameId = 1L, nowMs = 0L))
+        assertFalse(gate.observe(frameId = 2L, nowMs = 300L))
+        assertTrue(gate.observe(frameId = 3L, nowMs = 600L))
+    }
+
+    @Test
     fun sameFrameCannotSatisfyObservationCount() {
         val gate = CameraStartupObservationGate(requiredFrames = 3, minimumWarmupMs = 500L)
         gate.reset(0L)
