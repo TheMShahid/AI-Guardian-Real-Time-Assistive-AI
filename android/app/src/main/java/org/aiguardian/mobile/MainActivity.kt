@@ -1028,7 +1028,6 @@ LaunchedEffect(
         ttsReady &&
         foregroundObject != null &&
         newItems.isEmpty() &&
-        prioritizedObstacles.none { it.detection.label == foregroundObject.label } &&
         !distanceCalibrationCaptureInProgress
     ) {
         val foregroundEstimate = VisualDistanceEstimator.estimate(
@@ -1236,6 +1235,10 @@ LaunchedEffect(
             foregroundCandidate.label == selectedObstacle.detection.label &&
             foregroundCandidate.direction == selectedObstacle.direction
         ) {
+            foregroundObjectTracker.markAnnounced(
+                candidate = foregroundCandidate,
+                nowMs = nowElapsedMs
+            )
             foregroundObjectRepeatTracker.markAnnounced(
                 candidate = foregroundCandidate,
                 nowMs = nowElapsedMs
