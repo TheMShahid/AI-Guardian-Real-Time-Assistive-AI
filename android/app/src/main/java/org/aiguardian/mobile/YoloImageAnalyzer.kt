@@ -24,7 +24,7 @@ class YoloImageAnalyzer(
 ) : ImageAnalysis.Analyzer, AutoCloseable {
 
     companion object {
-        private const val MIN_INTERVAL_MS = 500L
+        private const val MIN_INTERVAL_MS = 400L
     }
 
     private val detector = lazy {
