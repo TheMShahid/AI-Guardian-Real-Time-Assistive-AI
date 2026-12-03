@@ -6,8 +6,8 @@ package org.aiguardian.mobile
  * spoken as a reliable scene description.
  */
 internal class CameraStartupObservationGate(
-    private val requiredFrames: Int = 5,
-    private val minimumWarmupMs: Long = 1_500L
+    private val requiredFrames: Int = 3,
+    private val minimumWarmupMs: Long = 600L
 ) {
     private var startedAtMs: Long? = null
     private var lastFrameId: Long? = null
