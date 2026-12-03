@@ -68,7 +68,7 @@ internal class ForegroundObjectRepeatTracker(
     }
 
     private fun sameVisualFocus(first: ForegroundObject, second: ForegroundObject): Boolean {
-        if (first.label != second.label) return false
+        if (first.label != second.label || first.direction != second.direction) return false
         val dx = first.centerXRatio - second.centerXRatio
         val dy = first.centerYRatio - second.centerYRatio
         if (sqrt(dx * dx + dy * dy) > maxFocusShiftRatio) return false
