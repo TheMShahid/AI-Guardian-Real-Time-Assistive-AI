@@ -1,5 +1,9 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
+val depthApiUrl = (project.findProperty("DEPTH_API_URL") as? String).orEmpty()
+val depthApiKey = (project.findProperty("DEPTH_API_KEY") as? String).orEmpty()
+val depthSceneType = (project.findProperty("DEPTH_SCENE_TYPE") as? String).orEmpty().ifBlank { "indoor" }
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -20,6 +24,13 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
+    }
+
+    defaultConfig {
+        buildConfigField("String", "DEPTH_API_URL", "\"${depthApiUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
+        buildConfigField("String", "DEPTH_API_KEY", "\"${depthApiKey.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
+        buildConfigField("String", "DEPTH_SCENE_TYPE", "\"${depthSceneType}\"")
     }
 
     compileOptions {
