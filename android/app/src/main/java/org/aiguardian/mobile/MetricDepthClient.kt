@@ -1,6 +1,6 @@
 package org.aiguardian.mobile
 
-import android.graphics.RectF
+import android.util.Log
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
@@ -43,6 +43,17 @@ internal class MetricDepthClient(
         get() = endpoint.startsWith("https://") &&
             apiKey.isNotBlank() &&
             sceneType in setOf("indoor", "outdoor")
+
+    init {
+        Log.i(
+            "GuardianMetricDepth",
+            if (isConfigured) {
+                "Cloud metric depth enabled ($sceneType model)"
+            } else {
+                "Cloud metric depth disabled; configure DEPTH_API_URL, DEPTH_API_KEY and DEPTH_SCENE_TYPE"
+            }
+        )
+    }
 
     fun estimate(
         jpegBytes: ByteArray,
