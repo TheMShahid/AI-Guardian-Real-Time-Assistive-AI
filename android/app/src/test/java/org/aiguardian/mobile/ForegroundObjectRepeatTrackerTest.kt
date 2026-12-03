@@ -1,0 +1,58 @@
+package org.aiguardian.mobile
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ForegroundObjectRepeatTrackerTest {
+    private val chair = ForegroundObject(
+        label = "chair",
+        direction = "ahead",
+        score = 0.9f,
+        normalizedBoxHeight = 0.5f,
+        centerXRatio = 0.5f,
+        centerYRatio = 0.5f,
+        normalizedBoxWidth = 0.35f
+    )
+
+    @Test
+    fun repeatsSameObjectAtIntervalsUpToThreeTotalAnnouncements() {
+        val tracker = ForegroundObjectRepeatTracker(repeatIntervalMs = 4_000L)
+        tracker.updateFocus(chair, 0L)
+        tracker.markAnnounced(chair, 0L) // first announcement
+
+        assertFalse(tracker.shouldRepeat(chair, 3_999L))
+        assertTrue(tracker.shouldRepeat(chair, 4_000L))
+        tracker.markAnnounced(chair, 4_000L) // second announcement
+
+        assertFalse(tracker.shouldRepeat(chair, 7_999L))
+        assertTrue(tracker.shouldRepeat(chair, 8_000L))
+        tracker.markAnnounced(chair, 8_000L) // third announcement
+
+        assertFalse(tracker.shouldRepeat(chair, 20_000L))
+    }
+
+    @Test
+    fun changingToAnotherObjectCancelsPreviousRepeatSchedule() {
+        val tracker = ForegroundObjectRepeatTracker(repeatIntervalMs = 4_000L)
+        tracker.markAnnounced(chair, 0L)
+
+        val person = chair.copy(label = "person")
+        tracker.updateFocus(person, 1_000L)
+
+        assertFalse(tracker.shouldRepeat(person, 5_000L))
+        tracker.markAnnounced(person, 5_000L)
+        assertTrue(tracker.shouldRepeat(person, 9_000L))
+    }
+
+    @Test
+    fun changingVisualPositionCancelsPreviousRepeatSchedule() {
+        val tracker = ForegroundObjectRepeatTracker(repeatIntervalMs = 4_000L)
+        tracker.markAnnounced(chair, 0L)
+
+        val anotherChair = chair.copy(centerXRatio = 0.9f, direction = "right")
+        tracker.updateFocus(anotherChair, 1_000L)
+
+        assertFalse(tracker.shouldRepeat(anotherChair, 5_000L))
+    }
+}
