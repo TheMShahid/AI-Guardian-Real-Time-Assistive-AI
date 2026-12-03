@@ -906,19 +906,18 @@ LaunchedEffect(
         centerXRatio: Float,
         centerYRatio: Float,
         fallback: VisualDistanceEstimate
-    ): String? {
-        val observation = metricDepthObservation?.takeIf {
-            val dx = it.centerXRatio - centerXRatio
-            val dy = it.centerYRatio - centerYRatio
-            it.label.equals(label, ignoreCase = true) &&
-                dx * dx + dy * dy <= 0.18f * 0.18f &&
-                nowElapsedMs >= it.capturedAtElapsedMs &&
-                nowElapsedMs - it.capturedAtElapsedMs <= 6_000L
+    ): String? = MetricDepthDistancePolicy.resolve(
+        observation = metricDepthObservation,
+        label = label,
+        centerXRatio = centerXRatio,
+        centerYRatio = centerYRatio,
+        nowElapsedMs = nowElapsedMs,
+        strideLengthMeters = strideLengthMeters,
+        language = speechLanguage,
+        fallbackDistanceText = {
+            DistanceSpeechFormatter.format(fallback, speechLanguage)
         }
-        return observation?.let {
-            MetricDepthSpeechFormatter.format(it.result, strideLengthMeters, speechLanguage)
-        } ?: DistanceSpeechFormatter.format(fallback, speechLanguage)
-    }
+    )
 
     // Ignore transient startup detections until the camera has supplied a stable
     // observation window. This prevents immediate, unreliable first-frame speech.
