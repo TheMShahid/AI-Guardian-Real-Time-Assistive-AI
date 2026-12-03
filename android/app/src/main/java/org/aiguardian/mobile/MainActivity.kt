@@ -524,6 +524,7 @@ val voiceAssistant = remember(context) {
 
     LaunchedEffect(cameraRunning) {
     if (cameraRunning) {
+        metricDepthObservation = null
         cameraStartupObservationGate.reset(SystemClock.elapsedRealtime())
         obstacleStabilityTracker.reset()
         obstacleApproachTracker.reset()
@@ -616,6 +617,7 @@ val voiceAssistant = remember(context) {
     sceneRequestReady = false
     sceneAnalyzing = false
     cameraRunning = false
+    metricDepthObservation = null
 
     detections = emptyList()
     inferenceMs = 0L
