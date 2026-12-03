@@ -29,7 +29,9 @@ data class MetricDepthResult(
 data class MetricDepthObservation(
     val label: String,
     val result: MetricDepthResult,
-    val capturedAtElapsedMs: Long
+    val capturedAtElapsedMs: Long,
+    val centerXRatio: Float,
+    val centerYRatio: Float
 )
 
 internal class MetricDepthClient(
