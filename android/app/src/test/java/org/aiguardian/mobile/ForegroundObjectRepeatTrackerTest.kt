@@ -16,20 +16,22 @@ class ForegroundObjectRepeatTrackerTest {
     )
 
     @Test
-    fun repeatsSameObjectAtIntervalsUpToThreeTotalAnnouncements() {
-        val tracker = ForegroundObjectRepeatTracker(repeatIntervalMs = 4_000L)
+    fun keepsRepeatingSameObjectAtSixSecondIntervalsUntilFocusChanges() {
+        val tracker = ForegroundObjectRepeatTracker(repeatIntervalMs = 6_000L)
         tracker.updateFocus(chair, 0L)
         tracker.markAnnounced(chair, 0L) // first announcement
 
-        assertFalse(tracker.shouldRepeat(chair, 3_999L))
-        assertTrue(tracker.shouldRepeat(chair, 4_000L))
+        assertFalse(tracker.shouldRepeat(chair, 5_999L))
+        assertTrue(tracker.shouldRepeat(chair, 6_000L))
         tracker.markAnnounced(chair, 4_000L) // second announcement
 
-        assertFalse(tracker.shouldRepeat(chair, 7_999L))
-        assertTrue(tracker.shouldRepeat(chair, 8_000L))
+        assertFalse(tracker.shouldRepeat(chair, 11_999L))
+        assertTrue(tracker.shouldRepeat(chair, 12_000L))
         tracker.markAnnounced(chair, 8_000L) // third announcement
 
-        assertFalse(tracker.shouldRepeat(chair, 20_000L))
+        assertTrue(tracker.shouldRepeat(chair, 18_000L))
+        tracker.markAnnounced(chair, 18_000L) // fourth announcement
+        assertTrue(tracker.shouldRepeat(chair, 24_000L))
     }
 
     @Test
