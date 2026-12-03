@@ -23,11 +23,11 @@ class ForegroundObjectRepeatTrackerTest {
 
         assertFalse(tracker.shouldRepeat(chair, 5_999L))
         assertTrue(tracker.shouldRepeat(chair, 6_000L))
-        tracker.markAnnounced(chair, 4_000L) // second announcement
+        tracker.markAnnounced(chair, 6_000L) // second announcement
 
         assertFalse(tracker.shouldRepeat(chair, 11_999L))
         assertTrue(tracker.shouldRepeat(chair, 12_000L))
-        tracker.markAnnounced(chair, 8_000L) // third announcement
+        tracker.markAnnounced(chair, 12_000L) // third announcement
 
         assertTrue(tracker.shouldRepeat(chair, 18_000L))
         tracker.markAnnounced(chair, 18_000L) // fourth announcement
@@ -36,7 +36,7 @@ class ForegroundObjectRepeatTrackerTest {
 
     @Test
     fun changingToAnotherObjectCancelsPreviousRepeatSchedule() {
-        val tracker = ForegroundObjectRepeatTracker(repeatIntervalMs = 4_000L)
+        val tracker = ForegroundObjectRepeatTracker(repeatIntervalMs = 6_000L)
         tracker.markAnnounced(chair, 0L)
 
         val person = chair.copy(label = "person")
@@ -44,7 +44,8 @@ class ForegroundObjectRepeatTrackerTest {
 
         assertFalse(tracker.shouldRepeat(person, 5_000L))
         tracker.markAnnounced(person, 5_000L)
-        assertTrue(tracker.shouldRepeat(person, 9_000L))
+        assertFalse(tracker.shouldRepeat(person, 10_999L))
+        assertTrue(tracker.shouldRepeat(person, 11_000L))
     }
 
     @Test
@@ -55,7 +56,7 @@ class ForegroundObjectRepeatTrackerTest {
         val shifted = chair.copy(direction = "right", centerXRatio = 0.63f)
         tracker.updateFocus(shifted, 1_000L)
 
-        assertFalse(tracker.shouldRepeat(shifted, 5_000L))
+        assertFalse(tracker.shouldRepeat(shifted, 6_999L))
     }
 
     @Test
@@ -66,6 +67,6 @@ class ForegroundObjectRepeatTrackerTest {
         val anotherChair = chair.copy(centerXRatio = 0.9f, direction = "right")
         tracker.updateFocus(anotherChair, 1_000L)
 
-        assertFalse(tracker.shouldRepeat(anotherChair, 5_000L))
+        assertFalse(tracker.shouldRepeat(anotherChair, 6_999L))
     }
 }
