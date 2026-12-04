@@ -27,9 +27,15 @@ class YoloImageAnalyzer(
         private const val MIN_INTERVAL_MS = 300L
     }
 
-    private val detector = lazy {
-        YoloDetector(context.applicationContext)
-    }
+    // Load the ONNX model while the camera preview starts, instead of making
+    // the first camera frame pay the model initialization cost.
+    private val detectorExecutor = Executors.newSingleThreadExecutor()
+
+    @Volatile
+    private var detectorInstance: YoloDetector? = null
+
+    @Volatile
+    private var detectorLoadFailed = false
 
     private val transformFactory =
         ImageProxyTransformFactory().apply {
@@ -48,10 +54,41 @@ class YoloImageAnalyzer(
     @Volatile
     private var closed = false
 
+    init {
+        detectorExecutor.execute {
+            try {
+                val loadedDetector = YoloDetector(context.applicationContext)
+                synchronized(this) {
+                    if (closed) {
+                        loadedDetector.close()
+                    } else {
+                        detectorInstance = loadedDetector
+                        Log.i("GuardianPerformance", "YOLO model initialization completed")
+                    }
+                }
+            } catch (exception: Exception) {
+                detectorLoadFailed = true
+                Log.e("GuardianPerformance", "YOLO model initialization failed", exception)
+                if (!closed) {
+                    onError(exception.message ?: "Could not initialize object detector")
+                }
+            }
+        }
+    }
+
     @Synchronized
     override fun analyze(image: ImageProxy) {
         try {
             if (closed) return
+
+            // Frames arriving during model initialization are intentionally
+            // dropped; CameraX KEEP_ONLY_LATEST prevents a stale frame backlog.
+            val activeDetector = detectorInstance ?: run {
+                if (detectorLoadFailed) {
+                    Log.w("GuardianPerformance", "YOLO detector unavailable after initialization failure")
+                }
+                return
+            }
 
             val currentTime = SystemClock.elapsedRealtime()
             if (currentTime - lastAnalysisTime < MIN_INTERVAL_MS) return
@@ -66,7 +103,7 @@ class YoloImageAnalyzer(
 
             try {
                 val detectionStart = SystemClock.elapsedRealtime()
-                val detections = detector.value.detect(bitmap)
+                val detections = activeDetector.detect(bitmap)
                 val detectionTime = SystemClock.elapsedRealtime() - detectionStart
                 val totalTime = SystemClock.elapsedRealtime() - startTime
 
@@ -215,7 +252,9 @@ class YoloImageAnalyzer(
     override fun close() {
         if (!closed) {
             closed = true
-            if (detector.isInitialized()) detector.value.close()
+            detectorInstance?.close()
+            detectorInstance = null
+            detectorExecutor.shutdown()
             rgbaRowBuffer = ByteArray(0)
             pixelBuffer = IntArray(0)
             metricDepthExecutor.shutdownNow()
