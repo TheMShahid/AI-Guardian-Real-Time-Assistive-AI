@@ -58,6 +58,10 @@ class YoloImageAnalyzer(
         detectorExecutor.execute {
             try {
                 val loadedDetector = YoloDetector(context.applicationContext)
+                // Run one dummy inference off the camera thread so ONNX Runtime
+                // performs its first execution before the first real camera frame.
+                val warmupResult = loadedDetector.runSmokeTest()
+                Log.i("GuardianPerformance", "YOLO warmup completed: $warmupResult")
                 synchronized(this) {
                     if (closed) {
                         loadedDetector.close()
