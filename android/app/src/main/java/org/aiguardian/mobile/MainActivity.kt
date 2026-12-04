@@ -719,7 +719,11 @@ LaunchedEffect(
             val result = withContext(Dispatchers.IO) {
                 try {
                     Result.success(
-                        if (cloudSceneClient.isConfigured) {\n                            cloudSceneClient.describeScene(snapshot, speechLanguage)\n                        } else {\n                            vlmSceneAnalyzer.describeScene(snapshot, speechLanguage)\n                        }
+                        if (cloudSceneClient.isConfigured) {
+                            cloudSceneClient.describeScene(snapshot, speechLanguage)
+                        } else {
+                            vlmSceneAnalyzer.describeScene(snapshot, speechLanguage)
+                        }
                     )
                 } catch (cancelled: CancellationException) {
                     throw cancelled
