@@ -30,9 +30,17 @@ For a CPU host set `DEPTH_DEVICE=cpu`; inference will be slower. Do not expose t
 
 ## Android integration status
 
-The existing Android `MetricDepthClient` already posts to `/v1/depth/estimate` and expects this response contract. Configure `DEPTH_API_URL`, `DEPTH_API_KEY`, and `DEPTH_API_SCENE_TYPE` (currently named `DEPTH_SCENE_TYPE` in Gradle) only after the cloud service is deployed behind HTTPS. A static bearer key compiled into an APK can be extracted; replace this temporary shared-secret scheme with per-install/user short-lived tokens before public release.
+Android now has a `CloudSceneClient` for `POST /v1/scene/analyze`. When both `SCENE_API_URL` and `SCENE_API_KEY` are configured, the scene-description action uses the cloud VLM and skips the 361 MB on-device model download. When cloud settings are absent, the existing on-device VLM remains the fallback. The live YOLO pipeline continues independently.
 
-The scene and guidance endpoints are cloud-side groundwork. Android streaming/cadence, privacy consent, API token issuance, and voice integration are separate follow-up work and are not claimed as complete here.
+The existing Android `MetricDepthClient` posts to `/v1/depth/estimate` with `image`, normalized `left/top/right/bottom`, and `scene_type`; its response fields match this API. Configure `DEPTH_API_URL`, `DEPTH_API_KEY`, and `DEPTH_SCENE_TYPE` only after deployment behind HTTPS.
+
+For a local Android build, pass the cloud scene settings as Gradle properties or environment variables, for example:
+
+```bash
+./gradlew assembleDebug -PSCENE_API_URL=https://YOUR_HOST -PSCENE_API_KEY=YOUR_TEST_KEY --no-daemon --max-workers=1
+```
+
+Do not commit real keys. **A static bearer key compiled into an APK can be extracted.** The current shared-secret option is for controlled testing only; public release requires short-lived per-install/user tokens, rate limits, quotas, privacy consent, and a production deployment policy. The cloud service has not been deployed by this repository change. The `/v1/guidance` endpoint is not yet called by Android; current speech remains the app's existing local TTS flow.
 
 ## Model references
 
