@@ -1,12 +1,12 @@
 package org.aiguardian.mobile
 
 /**
- * Uses a short startup confirmation window: two distinct frames over 300 ms by
- * default. This reduces first-announcement latency while filtering single-frame flicker.
+ * Startup gate does not add a second warmup delay. The downstream obstacle
+ * stability tracker still requires repeated detections before normal narration.
  */
 internal class CameraStartupObservationGate(
-    private val requiredFrames: Int = 2,
-    private val minimumWarmupMs: Long = 300L
+    private val requiredFrames: Int = 1,
+    private val minimumWarmupMs: Long = 0L
 ) {
     private var startedAtMs: Long? = null
     private var lastFrameId: Long? = null
