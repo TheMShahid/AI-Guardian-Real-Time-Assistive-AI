@@ -9,8 +9,8 @@ plugins {
 val depthApiUrl = (project.findProperty("DEPTH_API_URL") as? String).orEmpty()
 val depthApiKey = (project.findProperty("DEPTH_API_KEY") as? String).orEmpty()
 val depthSceneType = (project.findProperty("DEPTH_SCENE_TYPE") as? String).orEmpty().ifBlank { "indoor" }
-val sceneApiUrl = (project.findProperty("SCENE_API_URL") as? String).orEmpty()
-val sceneApiKey = (project.findProperty("SCENE_API_KEY") as? String).orEmpty()
+val sceneApiUrl = ((project.findProperty("SCENE_API_URL") as? String) ?: System.getenv("SCENE_API_URL")).orEmpty()
+val sceneApiKey = ((project.findProperty("SCENE_API_KEY") as? String) ?: System.getenv("SCENE_API_KEY")).orEmpty()
 
 
 android {
