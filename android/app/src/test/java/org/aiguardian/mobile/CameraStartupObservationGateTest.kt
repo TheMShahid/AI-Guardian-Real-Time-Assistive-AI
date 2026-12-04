@@ -19,12 +19,11 @@ class CameraStartupObservationGateTest {
     }
 
     @Test
-    fun defaultGateAllowsSpeechAfterTwoFramesAndShortWarmup() {
+    fun defaultGateDoesNotAddAnExtraStartupDelay() {
         val gate = CameraStartupObservationGate()
         gate.reset(0L)
 
-        assertFalse(gate.observe(frameId = 1L, nowMs = 0L))
-        assertTrue(gate.observe(frameId = 2L, nowMs = 300L))
+        assertTrue(gate.observe(frameId = 1L, nowMs = 0L))
     }
 
     @Test
