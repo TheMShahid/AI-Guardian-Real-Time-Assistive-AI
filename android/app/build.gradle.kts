@@ -9,6 +9,8 @@ plugins {
 val depthApiUrl = (project.findProperty("DEPTH_API_URL") as? String).orEmpty()
 val depthApiKey = (project.findProperty("DEPTH_API_KEY") as? String).orEmpty()
 val depthSceneType = (project.findProperty("DEPTH_SCENE_TYPE") as? String).orEmpty().ifBlank { "indoor" }
+val sceneApiUrl = (project.findProperty("SCENE_API_URL") as? String).orEmpty()
+val sceneApiKey = (project.findProperty("SCENE_API_KEY") as? String).orEmpty()
 
 
 android {
@@ -25,6 +27,8 @@ android {
         buildConfigField("String", "DEPTH_API_URL", "\"${depthApiUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
         buildConfigField("String", "DEPTH_API_KEY", "\"${depthApiKey.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
         buildConfigField("String", "DEPTH_SCENE_TYPE", "\"${depthSceneType}\"")
+        buildConfigField("String", "SCENE_API_URL", "\"${sceneApiUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
+        buildConfigField("String", "SCENE_API_KEY", "\"${sceneApiKey.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
     }
 
     buildFeatures {
