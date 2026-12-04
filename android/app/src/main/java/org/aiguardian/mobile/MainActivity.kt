@@ -239,6 +239,7 @@ private fun GuardianHome(
     val vlmModelManager = remember(context.applicationContext) {
         VlmModelManager(context.applicationContext)
     }
+    val cloudSceneClient = remember { CloudSceneClient() }
 
     DisposableEffect(vlmSceneAnalyzer) {
         onDispose {
@@ -625,9 +626,12 @@ val voiceAssistant = remember(context) {
     cameraError = null
 }
 
-    LaunchedEffect(vlmModelManager) {
-        vlmModelAvailable = withContext(Dispatchers.IO) {
+    LaunchedEffect(vlmModelManager, cloudSceneClient) {
+        vlmModelAvailable = cloudSceneClient.isConfigured || withContext(Dispatchers.IO) {
             vlmModelManager.isModelAvailable()
+        }
+        if (cloudSceneClient.isConfigured) {
+            sceneDescription = "Cloud scene analysis is configured. No on-device VLM download is needed."
         }
     }
 
@@ -657,8 +661,8 @@ val voiceAssistant = remember(context) {
 
     fun describeScene() {
     if (!cameraRunning || sceneAnalyzing) return
-    if (!vlmModelAvailable) {
-        sceneDescription = "Download the on-device scene understanding model first. It is about 361 MB."
+    if (!cloudSceneClient.isConfigured && !vlmModelAvailable) {
+        sceneDescription = "Configure SCENE_API_URL and SCENE_API_KEY, or download the on-device scene model."
         return
     }
 
