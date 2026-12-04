@@ -2974,8 +2974,8 @@ private fun CameraScreen(
                                 Text(
                                     when {
                                         vlmModelDownloading -> "Downloading VLM model... $vlmModelDownloadProgress%"
-                                        vlmModelAvailable -> "VLM model ready"
-                                        else -> "Download VLM model (about 361 MB)"
+                                        vlmModelAvailable -> "Scene analysis ready"
+                                        else -> "Download on-device VLM (about 361 MB)"
                                     }
                                 )
                             },
