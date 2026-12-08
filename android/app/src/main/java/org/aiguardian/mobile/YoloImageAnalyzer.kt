@@ -57,22 +57,18 @@ class YoloImageAnalyzer(
     init {
         detectorExecutor.execute {
             try {
-                val loadedDetector = YoloDetector(context.applicationContext)
-                // Run one dummy inference off the camera thread so ONNX Runtime
-                // performs its first execution before the first real camera frame.
-                val warmupResult = loadedDetector.runSmokeTest()
-                Log.i("GuardianPerformance", "YOLO warmup completed: $warmupResult")
+                // Reuse the app-preloaded detector. If camera starts before preload
+                // finishes, this worker waits without blocking CameraX's main thread.
+                val loadedDetector = YoloDetectorProvider.get(context.applicationContext)
                 synchronized(this) {
-                    if (closed) {
-                        loadedDetector.close()
-                    } else {
+                    if (!closed) {
                         detectorInstance = loadedDetector
-                        Log.i("GuardianPerformance", "YOLO model initialization completed")
+                        Log.i("GuardianPerformance", "Preloaded YOLO detector attached to camera analyzer")
                     }
                 }
             } catch (exception: Exception) {
                 detectorLoadFailed = true
-                Log.e("GuardianPerformance", "YOLO model initialization failed", exception)
+                Log.e("GuardianPerformance", "YOLO detector initialization failed", exception)
                 if (!closed) {
                     onError(exception.message ?: "Could not initialize object detector")
                 }
