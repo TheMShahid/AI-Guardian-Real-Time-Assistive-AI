@@ -252,7 +252,8 @@ class YoloImageAnalyzer(
     override fun close() {
         if (!closed) {
             closed = true
-            detectorInstance?.close()
+            // The detector is process-scoped and shared across camera sessions.
+            // Detaching this analyzer must not close the shared ONNX session.
             detectorInstance = null
             detectorExecutor.shutdown()
             rgbaRowBuffer = ByteArray(0)
