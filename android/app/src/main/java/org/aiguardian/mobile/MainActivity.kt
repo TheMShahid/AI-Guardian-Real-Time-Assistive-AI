@@ -192,6 +192,10 @@ class MainActivity : ComponentActivity() {
             .onSuccess { report -> Log.i("GuardianDevice", report) }
             .onFailure { error -> Log.w("GuardianDevice", "Capability inspection failed", error) }
 
+        // Start loading and warming YOLO while the home screen is available.
+        // This removes model initialization from the camera-start critical path.
+        YoloDetectorProvider.preload(applicationContext)
+
         WindowCompat.setDecorFitsSystemWindows(window, true)
 
         setContent {
